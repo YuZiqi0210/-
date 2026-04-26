@@ -1,0 +1,441 @@
+
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>猜車牌價格小遊戲</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .game-container {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .game-header {
+            background: linear-gradient(135deg, #f5af19 0%, #f12711 100%);
+            padding: 20px;
+            text-align: center;
+            color: white;
+        }
+        
+        .game-header h1 {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+        
+        .game-header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .score-area {
+            background: #2c3e50;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-weight: bold;
+        }
+        
+        .score-area span:first-child {
+            font-size: 14px;
+        }
+        
+        .score-area span:last-child {
+            font-size: 20px;
+            color: #f5af19;
+        }
+        
+        .question-area {
+            padding: 30px 20px 20px;
+            text-align: center;
+        }
+        
+        .license-plate {
+            background: #1a1a2e;
+            border-radius: 16px;
+            padding: 30px 20px;
+            margin-bottom: 25px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+        
+        .plate-text {
+            font-size: 56px;
+            font-weight: 900;
+            letter-spacing: 4px;
+            color: #f5af19;
+            text-shadow: 2px 2px 0 #f12711;
+            font-family: monospace;
+            word-break: break-all;
+        }
+        
+        .question-text {
+            font-size: 18px;
+            color: #555;
+            margin-bottom: 20px;
+        }
+        
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .option-btn {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 12px;
+            padding: 14px 20px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .option-btn:hover:not(:disabled) {
+            background: #e9ecef;
+            transform: translateX(5px);
+        }
+        
+        .option-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        .option-btn.correct {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+        
+        .option-btn.wrong {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+        
+        .option-prefix {
+            font-weight: bold;
+            color: #666;
+        }
+        
+        .result-area {
+            background: #f0f4f8;
+            border-radius: 12px;
+            padding: 15px;
+            margin: 15px 0;
+            text-align: left;
+            display: none;
+        }
+        
+        .result-area.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .result-correct {
+            color: #28a745;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .result-wrong {
+            color: #dc3545;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        
+        .result-price {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1a1a2e;
+            margin: 10px 0;
+        }
+        
+        .next-btn {
+            background: linear-gradient(135deg, #f5af19, #f12711);
+            border: none;
+            border-radius: 40px;
+            padding: 14px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.3s ease;
+            display: none;
+        }
+        
+        .next-btn.show {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        .next-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .game-status {
+            text-align: center;
+            padding: 20px;
+            font-size: 14px;
+            color: #999;
+            border-top: 1px solid #eee;
+        }
+        
+        .feedback-icon {
+            font-size: 20px;
+            margin-right: 10px;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <h1>🚗 猜猜呢個車牌幾多錢？</h1>
+            <p>香港特殊車牌拍賣價格挑戰</p>
+        </div>
+        
+        <div class="score-area">
+            <span>📊 進度</span>
+            <span id="progress">第 1 / 0 題</span>
+        </div>
+        
+        <div class="question-area">
+            <div class="license-plate">
+                <div class="plate-text" id="licensePlate">---</div>
+            </div>
+            <div class="question-text">
+                🤔 呢個車牌喺拍賣會上成交價係幾多？
+            </div>
+            
+            <div class="options" id="optionsContainer">
+            </div>
+            
+            <div class="result-area" id="resultArea">
+                <div id="resultMessage"></div>
+            </div>
+            
+            <button class="next-btn" id="nextBtn">下一題 →</button>
+        </div>
+        
+        <div class="game-status" id="gameStatus">
+            共 <span id="totalCount">0</span> 個車牌等你估！
+        </div>
+    </div>
+
+    <script>
+        const licenseData = [{"plate": "18", "price": 2100000, "priceDisplay": "210万港元"}, {"plate": "1 L0VE U", "price": 1400000, "priceDisplay": "140万港元"}, {"plate": "WE", "price": 650000, "priceDisplay": "65万港元"}, {"plate": "CCUE", "price": 460000, "priceDisplay": "46万港元"}, {"plate": "H 8888 H", "price": 145000, "priceDisplay": "14万港元"}, {"plate": "BEST", "price": 125000, "priceDisplay": "12万港元"}, {"plate": "G00D DAY", "price": 120000, "priceDisplay": "12万港元"}, {"plate": "LOVE1314", "price": 120000, "priceDisplay": "12万港元"}, {"plate": "BE BE", "price": 110000, "priceDisplay": "11万港元"}, {"plate": "BOND 007", "price": 105000, "priceDisplay": "10万港元"}];
+        
+        let currentIndex = 0;
+        let shuffledData = [];
+        let answered = false;
+        let currentQuestion = null;
+        let currentOptions = [];
+        
+        function formatPriceRange(price) {
+            if (price >= 10000000) {
+                return (price / 1000000).toFixed(0) + "千萬";
+            } else if (price >= 10000) {
+                return (price / 10000).toFixed(0) + "萬";
+            }
+            return price.toLocaleString() + "元";
+        }
+        
+        function generateOptions(correctPrice) {
+            let wrongPrice;
+            const randomFactor = Math.random();
+            
+            if (randomFactor < 0.33) {
+                wrongPrice = correctPrice * (1.3 + Math.random() * 0.5);
+            } else if (randomFactor < 0.66) {
+                wrongPrice = correctPrice * (0.2 + Math.random() * 0.5);
+            } else {
+                wrongPrice = correctPrice * (Math.random() > 0.5 ? 2.5 : 0.4);
+            }
+            
+            wrongPrice = Math.round(wrongPrice / 10000) * 10000;
+            if (wrongPrice < 1000) wrongPrice = 1000;
+            
+            const options = [
+                { price: correctPrice, isCorrect: true },
+                { price: wrongPrice, isCorrect: false }
+            ];
+            
+            return options.sort(() => Math.random() - 0.5);
+        }
+        
+        function getPriceDisplay(price) {
+            if (price >= 10000000) {
+                return (price / 1000000).toFixed(0) + "千萬港元";
+            } else if (price >= 10000) {
+                return (price / 10000).toFixed(0) + "萬港元";
+            }
+            return price.toLocaleString() + "港元";
+        }
+        
+        function getOriginalPriceDisplay(question) {
+            if (question.priceDisplay) {
+                return question.priceDisplay;
+            }
+            return getPriceDisplay(question.price);
+        }
+        
+        function renderQuestion() {
+            if (currentIndex >= shuffledData.length) {
+                document.getElementById("licensePlate").textContent = "🎉 完成！";
+                document.querySelector(".question-text").innerHTML = "恭喜你完成咗所有題目！";
+                document.getElementById("optionsContainer").innerHTML = "";
+                document.getElementById("nextBtn").classList.remove("show");
+                document.getElementById("gameStatus").innerHTML = "🎊 好犀利！你已經係車牌拍賣專家啦！ 🎊";
+                return;
+            }
+            
+            currentQuestion = shuffledData[currentIndex];
+            document.getElementById("licensePlate").textContent = currentQuestion.plate;
+            document.getElementById("progress").textContent = `第 ${currentIndex + 1} / ${shuffledData.length} 題`;
+            
+            currentOptions = generateOptions(currentQuestion.price);
+            
+            const optionsContainer = document.getElementById("optionsContainer");
+            optionsContainer.innerHTML = "";
+            
+            currentOptions.forEach((option, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "option-btn";
+                btn.innerHTML = `
+                    <span class="option-prefix">${String.fromCharCode(65 + idx)}.</span>
+                    <span>${getPriceDisplay(option.price)}</span>
+                `;
+                btn.onclick = () => checkAnswer(option.isCorrect, option.price);
+                optionsContainer.appendChild(btn);
+            });
+            
+            answered = false;
+            document.getElementById("resultArea").classList.remove("show");
+            document.getElementById("nextBtn").classList.remove("show");
+            
+            document.querySelectorAll(".option-btn").forEach(btn => {
+                btn.disabled = false;
+                btn.classList.remove("correct", "wrong");
+            });
+        }
+        
+        function checkAnswer(isCorrect, selectedPrice) {
+            if (answered) return;
+            answered = true;
+            
+            const resultArea = document.getElementById("resultArea");
+            const resultMessage = document.getElementById("resultMessage");
+            
+            document.querySelectorAll(".option-btn").forEach(btn => {
+                btn.disabled = true;
+            });
+            
+            document.querySelectorAll(".option-btn").forEach((btn, idx) => {
+                const optionPrice = currentOptions[idx].price;
+                if (optionPrice === currentQuestion.price) {
+                    btn.classList.add("correct");
+                } else if (optionPrice === selectedPrice && !isCorrect) {
+                    btn.classList.add("wrong");
+                }
+            });
+            
+            const correctDisplay = getOriginalPriceDisplay(currentQuestion);
+            const selectedDisplay = getPriceDisplay(selectedPrice);
+            
+            if (isCorrect) {
+                resultMessage.innerHTML = `
+                    <div class="result-correct">
+                        <span class="feedback-icon">✅</span> 恭喜！答啱咗！
+                    </div>
+                    <div class="result-price">
+                        💰 成交價：${correctDisplay}
+                    </div>
+                `;
+            } else {
+                resultMessage.innerHTML = `
+                    <div class="result-wrong">
+                        <span class="feedback-icon">❌</span> 唔好意思，答錯咗！
+                    </div>
+                    <div class="result-price">
+                        💰 正確答案：${correctDisplay}
+                    </div>
+                    <div class="result-price">
+                        📊 你揀咗：${selectedDisplay}
+                    </div>
+                `;
+            }
+            
+            resultArea.classList.add("show");
+            document.getElementById("nextBtn").classList.add("show");
+        }
+        
+        function nextQuestion() {
+            if (!answered) return;
+            currentIndex++;
+            renderQuestion();
+        }
+        
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+            return arr;
+        }
+        
+        function initGame() {
+            if (licenseData.length === 0) {
+                document.getElementById("licensePlate").textContent = "⚠️ 無數據";
+                document.querySelector(".question-text").innerHTML = "請檢查CSV檔案格式";
+                return;
+            }
+            shuffledData = shuffleArray([...licenseData]);
+            currentIndex = 0;
+            answered = false;
+            document.getElementById("totalCount").textContent = shuffledData.length;
+            renderQuestion();
+        }
+        
+        document.getElementById("nextBtn").onclick = nextQuestion;
+        initGame();
+    </script>
+</body>
+</html>
